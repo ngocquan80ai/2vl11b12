@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Học liệu Tương tác: Bài 12 - Điều kiện Giao thoa sóng</title>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vuedraggable@next/dist/vuedraggable.umd.min.js"></script>
+
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            startup: { typeset: false } 
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        .animate-fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        [v-cloak] { display: none; }
+        
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 8px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .drop-zone { min-height: 120px; transition: all 0.3s ease; }
+        .ghost-card { opacity: 0.4; background: #cbd5e1; border: 2px dashed #64748b; }
+        
+        /* Toggle Switch Custom CSS */
+        .toggle-checkbox:checked { right: 0; border-color: #2563eb; }
+        .toggle-checkbox:checked + .toggle-label { background-color: #2563eb; }
+        .toggle-checkbox:checked + .toggle-label + .toggle-text { color: #1e40af; font-weight: bold; }
+        
+        /* Neon effect for coherent state */
+        .neon-text { text-shadow: 0 0 10px #3b82f6, 0 0 20px #3b82f6; }
+        .neon-box { box-shadow: 0 0 15px rgba(59, 130, 246, 0.6), inset 0 0 10px rgba(59, 130, 246, 0.4); border-color: #60a5fa !important; }
+        .canvas-bg { background-color: #020617; }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-800 p-4 md:p-8 min-h-screen">
+
+    <div id="app" v-cloak class="max-w-6xl mx-auto bg-white rounded-xl shadow-xl overflow-hidden p-6 md:p-8 border border-slate-100">
+        
+        <h1 class="text-3xl font-extrabold text-center text-blue-700 mb-2 uppercase tracking-wide">
+            Bài 12: Điều kiện Giao thoa sóng
+        </h1>
+        <p class="text-center text-gray-500 mb-8 font-medium">
+            Phân tích 3 điều kiện khắt khe tạo nên "Hai nguồn kết hợp"
+        </p>
+
+        <div class="flex flex-wrap border-b border-gray-200 mb-6 rounded-t-lg bg-gray-50 overflow-hidden shadow-sm">
+            <button v-for="tab in tabs" :key="tab.id" @click="changeTab(tab.id)"
+                :class="['flex-1 py-3 px-4 text-center font-bold text-sm md:text-base transition-colors duration-200 focus:outline-none', 
+                         activeTab === tab.id ? 'bg-blue-600 text-white shadow-md' : 'text-gray-600 hover:bg-blue-100 hover:text-blue-800']">
+                {{ tab.title }}
+            </button>
+        </div>
+
+        <div v-show="activeTab === 1" class="animate-fade-in space-y-6">
+            <div class="bg-blue-50 p-6 rounded-xl border border-blue-100 shadow-sm">
+                <h2 class="text-2xl font-bold text-blue-800 mb-4">Nhiệm vụ: Lọc tìm 3 điều kiện của Nguồn kết hợp</h2>
+                <p class="mb-4 text-lg">Em hãy chọn đúng 3 thẻ là điều kiện bắt buộc để hai nguồn sóng là "nguồn kết hợp" và kéo vào ô màu xanh. Các thẻ gây nhiễu hãy bỏ vào Thùng rác.</p>
+                
+                <div class="mb-8">
+                    <h3 class="font-semibold text-gray-700 mb-2 text-lg">Kho thẻ (Kéo từ đây):</h3>
+                    <draggable :list="dragPool" group="dieu_kien" item-key="id" class="flex flex-wrap gap-3 p-4 bg-white rounded-lg border-2 border-dashed border-blue-300 min-h-[80px]" ghost-class="ghost-card">
+                        <template #item="{element}">
+                            <div class="cursor-grab bg-indigo-100 text-indigo-800 font-semibold px-4 py-3 rounded-md shadow-sm border border-indigo-200 hover:bg-indigo-200 transition">
+                                {{ element.text }}
+                            </div>
+                        </template>
+                    </draggable>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    <div class="bg-white rounded-xl shadow-sm border-t-4 border-t-emerald-500 overflow-hidden">
+                        <div class="bg-emerald-50 p-3 text-center border-b border-emerald-100">
+                            <h3 class="font-bold text-emerald-800 text-lg">ĐIỀU KIỆN BẮT BUỘC</h3>
+                            <p class="text-sm text-emerald-600">(Kéo đúng 3 thẻ vào đây)</p>
+                        </div>
+                        <draggable :list="zone1" group="dieu_kien" item-key="id" class="drop-zone p-4 bg-gray-50 flex flex-col gap-2" ghost-class="ghost-card">
+                            <template #item="{element}">
+                                <div class="cursor-grab bg-emerald-600 text-white font-semibold px-4 py-2 rounded-md shadow w-full text-center">{{ element.text }}</div>
+                            </template>
+                        </draggable>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm border-t-4 border-t-gray-500 overflow-hidden">
+                        <div class="bg-gray-100 p-3 text-center border-b border-gray-200 flex flex-col items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-600 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                            <h3 class="font-bold text-gray-800 text-lg">THÙNG RÁC (Bẫy dư thừa)</h3>
+                        </div>
+                        <draggable :list="zone2" group="dieu_kien" item-key="id" class="drop-zone p-4 bg-gray-50 flex flex-col gap-2" ghost-class="ghost-card">
+                            <template #item="{element}">
+                                <div class="cursor-grab bg-gray-600 text-white font-semibold px-4 py-2 rounded-md shadow w-full text-center">{{ element.text }}</div>
+                            </template>
+                        </draggable>
+                    </div>
+                </div>
+
+                <div class="flex justify-center flex-col items-center gap-3">
+                    <button @click="checkDragDrop" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-8 rounded-full shadow-md transition-all text-lg">
+                        Kiểm tra kết quả
+                    </button>
+                    <p v-if="dragFeedback" :class="dragFeedbackClass" class="text-lg font-semibold px-4 py-3 rounded-md bg-white border shadow-sm text-center max-w-2xl">
+                        {{ dragFeedback }}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div v-show="activeTab === 2" class="animate-fade-in space-y-6">
+            <div class="bg-indigo-50 p-6 rounded-xl border border-indigo-100 shadow-sm">
+                <h2 class="text-2xl font-bold text-indigo-800 mb-2">Tóm tắt: Định nghĩa Nguồn kết hợp</h2>
+                <p class="text-gray-700 mb-6 text-[17px]">Không phải hai sóng nào gặp nhau cũng tạo ra hệ vân giao thoa ổn định. Để quan sát được vân đứng yên, hai sóng phải xuất phát từ <strong>hai nguồn kết hợp</strong>.</p>
+                
+                <div class="w-full bg-white p-6 rounded-xl border border-gray-200 shadow-sm mb-6 relative overflow-hidden">
+                    <div class="flex flex-col md:flex-row items-center justify-between gap-8 md:gap-4 relative z-10">
+                        
+                        <div class="flex flex-col gap-4 w-full md:w-1/3">
+                            <div class="bg-blue-100 border-2 border-blue-400 p-3 rounded-lg text-center shadow-sm relative">
+                                <h4 class="font-bold text-blue-800">1. Cùng phương</h4>
+                                <p class="text-sm text-blue-600">Để các vector dao động có thể cộng đại số.</p>
+                                <div class="hidden md:block absolute top-1/2 -right-4 w-4 h-0.5 bg-blue-400"></div>
+                            </div>
+                            <div class="bg-purple-100 border-2 border-purple-400 p-3 rounded-lg text-center shadow-sm relative">
+                                <h4 class="font-bold text-purple-800">2. Cùng tần số</h4>
+                                <p class="text-sm text-purple-600">$f_1 = f_2$</p>
+                                <div class="hidden md:block absolute top-1/2 -right-4 w-4 h-0.5 bg-purple-400"></div>
+                            </div>
+                            <div class="bg-emerald-100 border-2 border-emerald-400 p-3 rounded-lg text-center shadow-sm relative">
+                                <h4 class="font-bold text-emerald-800">3. Độ lệch pha không đổi</h4>
+                                <p class="text-sm text-emerald-600">$\Delta\varphi = \text{const}$ (theo thời gian)</p>
+                                <div class="hidden md:block absolute top-1/2 -right-4 w-4 h-0.5 bg-emerald-400"></div>
+                            </div>
+                        </div>
+
+                        <div class="w-full md:w-1/3 flex justify-center">
+                            <div class="w-48 h-48 rounded-full bg-gradient-to-br from-indigo-500 to-blue-700 flex items-center justify-center shadow-[0_0_20px_rgba(79,70,229,0.5)] border-4 border-indigo-200 relative animate-[pulse_3s_ease-in-out_infinite]">
+                                <div class="block md:hidden absolute -top-8 left-1/2 w-0.5 h-8 bg-indigo-400"></div>
+                                
+                                <div class="text-center p-2">
+                                    <h3 class="text-white font-extrabold text-2xl uppercase drop-shadow-md">Nguồn<br>Kết hợp</h3>
+                                    <p class="text-indigo-100 text-xs mt-1 font-medium">Bắt buộc thoả mãn ĐỒNG THỜI 3 yếu tố</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="w-full md:w-1/3">
+                            <div class="hidden md:block absolute top-1/2 right-1/3 w-8 h-0.5 bg-indigo-400 -translate-y-1/2"></div>
+                            <div class="bg-amber-50 border-2 border-amber-300 p-5 rounded-xl shadow-md text-center relative">
+                                <div class="hidden md:block absolute top-1/2 -left-4 w-4 h-0.5 bg-indigo-400"></div>
+                                <h4 class="font-bold text-amber-800 text-lg uppercase mb-2">Hệ vân Giao thoa</h4>
+                                <p class="text-amber-900 text-sm">Hình thành các vân Hypebol cực đại (tăng cường) và cực tiểu (triệt tiêu) <strong>ổn định, đứng yên</strong>.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-red-50 p-5 rounded-lg border border-red-200 shadow-sm">
+                        <h3 class="font-bold text-red-800 text-lg flex items-center gap-2 mb-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                            Lỗi nhầm lẫn: Cùng biên độ
+                        </h3>
+                        <p class="text-gray-800 text-[16px] leading-relaxed">Nhiều bạn tự thêm điều kiện "Cùng biên độ". Thực tế, nếu hai nguồn khác biên độ, sự triệt tiêu (cực tiểu) sẽ không bằng $0$ hoàn toàn (mặt nước vẫn gợn nhẹ), nhưng cấu trúc vân Hypebol vẫn tồn tại đứng yên $\rightarrow$ <strong>Vẫn là giao thoa!</strong> Không bắt buộc phải cùng biên độ.</p>
+                    </div>
+                    <div class="bg-orange-50 p-5 rounded-lg border border-orange-200 shadow-sm">
+                        <h3 class="font-bold text-orange-800 text-lg flex items-center gap-2 mb-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                            Lỗi nhầm lẫn: Cùng pha
+                        </h3>
+                        <p class="text-gray-800 text-[16px] leading-relaxed">Hai nguồn không bắt buộc phải "cùng pha" ($\Delta\varphi = 0$). Chúng có thể lệch pha một góc $\pi/2$, $\pi$ hay bất kì số nào, <strong>miễn là độ lệch pha đó không bị thay đổi theo thời gian</strong> thì hệ vân vẫn được tạo ra ổn định (chỉ bị xê dịch vị trí so với ban đầu).</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div v-show="activeTab === 3" class="animate-fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="bg-gray-50 p-6 rounded-xl border border-gray-200 shadow-sm lg:col-span-5 flex flex-col justify-between">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-800 mb-2">Hệ thống Công tắc</h2>
+                        <p class="text-gray-500 mb-6 text-sm">Gạt đủ 3 điều kiện để kích hoạt Hệ vân Giao thoa ổn định.</p>
+                        
+                        <div class="flex items-center justify-between mb-5 bg-white p-3 rounded-lg border shadow-sm transition-all" :class="isSameDirection ? 'border-blue-400 bg-blue-50' : 'border-gray-200'">
+                            <span class="text-lg text-gray-700 font-medium toggle-text" :class="isSameDirection ? 'text-blue-700 font-bold' : ''">Dao động cùng phương</span>
+                            <div class="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in">
+                                <input type="checkbox" v-model="isSameDirection" name="toggle1" id="toggle1" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-300 z-10 top-0 left-0" :class="isSameDirection ? 'translate-x-6 border-blue-600' : 'border-gray-300'"/>
+                                <label for="toggle1" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer transition-colors duration-300" :class="isSameDirection ? 'bg-blue-600' : ''"></label>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between mb-5 bg-white p-3 rounded-lg border shadow-sm transition-all" :class="isSameFreq ? 'border-purple-400 bg-purple-50' : 'border-gray-200'">
+                            <span class="text-lg text-gray-700 font-medium toggle-text" :class="isSameFreq ? 'text-purple-700 font-bold' : ''">Cùng tần số ($f_1 = f_2$)</span>
+                            <div class="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in">
+                                <input type="checkbox" v-model="isSameFreq" name="toggle2" id="toggle2" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-300 z-10 top-0 left-0" :class="isSameFreq ? 'translate-x-6 border-purple-600' : 'border-gray-300'"/>
+                                <label for="toggle2" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer transition-colors duration-300" :class="isSameFreq ? 'bg-purple-600' : ''"></label>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between mb-5 bg-white p-3 rounded-lg border shadow-sm transition-all" :class="isConstantPhase ? 'border-emerald-400 bg-emerald-50' : 'border-gray-200'">
+                            <span class="text-lg text-gray-700 font-medium toggle-text" :class="isConstantPhase ? 'text-emerald-700 font-bold' : ''">Lệch pha không đổi ($\Delta\varphi = \text{const}$)</span>
+                            <div class="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in">
+                                <input type="checkbox" v-model="isConstantPhase" name="toggle3" id="toggle3" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-300 z-10 top-0 left-0" :class="isConstantPhase ? 'translate-x-6 border-emerald-600' : 'border-gray-300'"/>
+                                <label for="toggle3" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer transition-colors duration-300" :class="isConstantPhase ? 'bg-emerald-600' : ''"></label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 p-4 rounded-xl border-2 transition-all duration-500 text-center" 
+                         :class="isCoherent ? 'bg-blue-900 border-blue-400 neon-box' : 'bg-gray-200 border-gray-300'">
+                        <h3 class="font-black text-2xl uppercase tracking-widest transition-colors duration-500"
+                            :class="isCoherent ? 'text-blue-200 neon-text' : 'text-gray-500'">
+                            {{ isCoherent ? 'Giao thoa thành công' : 'Không có giao thoa' }}
+                        </h3>
+                        <p class="text-sm mt-2 transition-colors duration-500 font-medium"
+                           :class="isCoherent ? 'text-blue-100' : 'text-gray-600'">
+                            {{ isCoherent ? 'Cấu trúc vân Hypebol ổn định được hình thành.' : 'Mặt nước chỉ bị nhiễu loạn hỗn hợp, không có vân đứng yên.' }}
+                        </p>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-7 bg-white p-4 md:p-6 rounded-xl border border-gray-200 shadow-md flex flex-col items-center">
+                    <div class="w-full relative canvas-bg border-4 border-slate-700 rounded-lg overflow-hidden flex items-center justify-center shadow-inner" style="height: 450px;">
+                        <canvas id="waveCanvas" width="600" height="450" class="max-w-full h-auto block"></canvas>
+                        
+                        <div v-show="!isCoherent" class="absolute inset-0 flex items-center justify-center pointer-events-none z-20 bg-black/30">
+                            <span class="text-red-500 font-bold text-2xl md:text-3xl uppercase tracking-widest drop-shadow-[0_0_10px_rgba(220,38,38,1)] border-4 border-red-500 px-6 py-2 rounded animate-pulse rotate-12 bg-black/50">
+                                SÓNG NHIỄU LOẠN
+                            </span>
+                        </div>
+                        
+                        <div class="absolute inset-0 pointer-events-none flex items-center justify-center text-white font-bold text-lg opacity-80 z-20">
+                            <span class="absolute drop-shadow-md" style="left: calc(50% - 115px);">S₁</span>
+                            <span class="absolute drop-shadow-md" style="left: calc(50% + 105px);">S₂</span>
+                        </div>
+                    </div>
+                    <p class="text-gray-500 text-sm mt-4 text-center italic">* Hình ảnh mô phỏng mặt nước nhìn từ trên xuống theo thời gian thực.</p>
+                </div>
+            </div>
+        </div>
+
+        <div v-show="activeTab === 4" class="animate-fade-in space-y-6">
+            <div class="bg-purple-50 p-6 rounded-xl border border-purple-100 shadow-sm mb-4">
+                <h2 class="text-2xl font-bold text-purple-800">Trắc nghiệm củng cố (4 Câu)</h2>
+                <p class="text-gray-700 mt-1">Kiểm tra khả năng phân biệt các điều kiện và bẫy tư duy.</p>
+            </div>
+
+            <div v-for="(q, qIndex) in quiz" :key="qIndex" class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                <h3 class="font-bold text-lg text-gray-800 mb-4 leading-relaxed"><span class="text-blue-600">Câu {{ qIndex + 1 }}:</span> {{ q.text }}</h3>
+                <div class="space-y-3">
+                    <label v-for="(opt, oIndex) in q.options" :key="oIndex" 
+                           class="flex items-start p-4 rounded-lg border-2 cursor-pointer transition-all duration-200 hover:bg-gray-50"
+                           :class="[q.selectedAnswer === oIndex ? 'border-blue-500 bg-blue-50' : 'border-gray-100']">
+                        <input type="radio" :name="'q'+qIndex" :value="oIndex" v-model="q.selectedAnswer" @change="submitAnswer(qIndex)" class="mt-1 mr-3 w-4 h-4 text-blue-600 accent-blue-600">
+                        <span class="text-gray-800 text-[16px] leading-relaxed flex-1">{{ ['A', 'B', 'C', 'D'][oIndex] }}. {{ opt.text }}</span>
+                    </label>
+                </div>
+
+                <div v-if="q.isSubmitted" class="mt-5 p-4 rounded-lg border-l-4 animate-fade-in flex items-start gap-3"
+                     :class="q.options[q.selectedAnswer].isCorrect ? 'bg-green-50 border-green-500' : 'bg-red-50 border-red-500'">
+                    <div class="mt-1" :class="q.options[q.selectedAnswer].isCorrect ? 'text-green-600' : 'text-red-600'">
+                        <svg v-if="q.options[q.selectedAnswer].isCorrect" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    </div>
+                    <div>
+                        <strong class="block mb-1 text-lg" :class="q.options[q.selectedAnswer].isCorrect ? 'text-green-800' : 'text-red-800'">
+                            {{ q.options[q.selectedAnswer].isCorrect ? 'Chính xác!' : 'Chưa chính xác!' }}
+                        </strong>
+                        <p class="text-gray-800 text-[16px] leading-relaxed">{{ q.options[q.selectedAnswer].feedback }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const app = Vue.createApp({
+            data() {
+                return {
+                    activeTab: 1,
+                    tabs: [
+                        { id: 1, title: '1. Khởi động (Kéo thả)' },
+                        { id: 2, title: '2. Lý thuyết' },
+                        { id: 3, title: '3. Mô phỏng Mạng nhện' },
+                        { id: 4, title: '4. Trắc nghiệm' }
+                    ],
+                    
+                    // Tab 1 Data
+                    dragPool: [
+                        { id: 'c', text: 'Độ lệch pha không đổi theo thời gian', correct: 'zone1' },
+                        { id: 'd', text: 'Có cùng biên độ dao động', correct: 'zone2' },
+                        { id: 'b', text: 'Dao động cùng tần số', correct: 'zone1' },
+                        { id: 'e', text: 'Luôn luôn dao động cùng pha', correct: 'zone2' },
+                        { id: 'a', text: 'Dao động cùng phương', correct: 'zone1' }
+                    ],
+                    zone1: [],
+                    zone2: [],
+                    dragFeedback: '',
+                    dragFeedbackClass: '',
+
+                    // Tab 3 Data
+                    isSameDirection: true,
+                    isSameFreq: true,
+                    isConstantPhase: true,
+                    
+                    // Canvas Animation variables (not reactive to avoid Vue proxy overhead)
+                    animId: null,
+                    
+                    // Tab 4 Data
+                    quiz: [
+                        {
+                            text: "Để quan sát được hệ vân giao thoa ổn định trên mặt nước, hai nguồn sóng phát ra phải là hai nguồn kết hợp. Hai nguồn kết hợp là hai nguồn dao động có đặc điểm nào sau đây?",
+                            selectedAnswer: null,
+                            isSubmitted: false,
+                            options: [
+                                { text: "Cùng phương, cùng tần số và luôn luôn cùng pha.", isCorrect: false, feedback: "Lỗi tư duy: Chữ 'luôn luôn cùng pha' là không bắt buộc. Chúng có thể lệch pha miễn sao độ lệch pha đó không bị thay đổi theo thời gian." },
+                                { text: "Cùng tần số và cùng biên độ.", isCorrect: false, feedback: "Lỗi thiếu & thừa: Thiếu điều kiện phương dao động và độ lệch pha, nhưng lại thừa điều kiện biên độ." },
+                                { text: "Cùng biên độ và có độ lệch pha không đổi theo thời gian.", isCorrect: false, feedback: "Lỗi thiếu điều kiện: Thiếu điều kiện cùng tần số và cùng phương." },
+                                { text: "Cùng phương, cùng tần số và có độ lệch pha không đổi theo thời gian.", isCorrect: true, feedback: "Tuyệt vời! Đây là 3 điều kiện khắt khe và chính xác nhất theo SGK tạo nên nguồn kết hợp." }
+                            ]
+                        },
+                        {
+                            text: "Hai nguồn sóng S₁ và S₂ dao động cùng phương, cùng tần số, có độ lệch pha không đổi nhưng biên độ dao động của S₁ lớn gấp đôi S₂. Khi hai sóng này gặp nhau thì:",
+                            selectedAnswer: null,
+                            isSubmitted: false,
+                            options: [
+                                { text: "Không xảy ra hiện tượng giao thoa.", isCorrect: false, feedback: "Lỗi nguyên lí: Vì 3 điều kiện nguồn kết hợp đã được thoả mãn nên chắc chắn phải có hiện tượng giao thoa." },
+                                { text: "Có xảy ra giao thoa, các cực tiểu giao thoa sẽ có biên độ dao động bằng 0.", isCorrect: false, feedback: "Lỗi tính toán: Tại cực tiểu, sóng từ hai nguồn triệt tiêu nhau. Biên độ tổng hợp bằng |A₁ - A₂|. Vì A₁ ≠ A₂ nên biên độ tại đó không thể triệt tiêu về 0 hoàn toàn." },
+                                { text: "Có xảy ra giao thoa nhưng cấu trúc vân giao thoa sẽ chuyển thành hình tròn.", isCorrect: false, feedback: "Lỗi hình học: Hình dạng quỹ tích cực đại/cực tiểu luôn là đường hypebol, nó không phụ thuộc vào biên độ lớn hay nhỏ." },
+                                { text: "Vẫn xảy ra hiện tượng giao thoa ổn định với hệ vân là các đường hypebol.", isCorrect: true, feedback: "Rất chuẩn! 'Cùng biên độ' KHÔNG phải là điều kiện bắt buộc. Sự giao thoa vẫn diễn ra bình thường tạo hệ vân ổn định, chỉ là tại cực tiểu mặt nước vẫn còn hơi gợn nhẹ (không đứng yên hoàn toàn)." }
+                            ]
+                        },
+                        {
+                            text: "Hai nguồn sóng nào sau đây ĐỦ ĐIỀU KIỆN để tạo ra hiện tượng giao thoa?",
+                            selectedAnswer: null,
+                            isSubmitted: false,
+                            options: [
+                                { text: "Hai nguồn cùng phương, cùng tần số và có phương trình pha lần lượt là $\\varphi_1 = \\pi/2$, $\\varphi_2 = \\pi/2 + 2t$.", isCorrect: false, feedback: "Lỗi lệch pha: Độ lệch pha $\\Delta\\varphi = 2t$ đang thay đổi liên tục theo thời gian $t$. Cấu trúc sẽ bị phá vỡ." },
+                                { text: "Hai nguồn dao động cùng phương, cùng tần số và có độ lệch pha luôn bằng $\\pi/3$.", isCorrect: true, feedback: "Đúng! Độ lệch pha bằng $\\pi/3$ là một hằng số không đổi theo thời gian, hoàn toàn thoả mãn 3 điều kiện của nguồn kết hợp." },
+                                { text: "Hai nguồn dao động cùng phương, ngược pha nhau nhưng có tần số khác nhau.", isCorrect: false, feedback: "Lỗi tần số: Tần số khác nhau thì không thể tạo ra giao thoa ổn định." },
+                                { text: "Hai viên đá được ném liên tiếp xuống cùng một vị trí trên mặt hồ.", isCorrect: false, feedback: "Lỗi thực tiễn: Dao động sinh ra do ném đá là dao động tắt dần, không ổn định và lệch pha ngẫu nhiên, chỉ tạo ra nhiễu loạn." }
+                            ]
+                        },
+                        {
+                            text: "Trong một căn phòng, có hai chiếc loa độc lập cùng phát ra một nốt nhạc có tần số 440 Hz. Một người đi lại trong phòng sẽ quan sát thấy hiện tượng gì về âm thanh?",
+                            selectedAnswer: null,
+                            isSubmitted: false,
+                            options: [
+                                { text: "Tại một số điểm âm thanh sẽ hoàn toàn biến mất do giao thoa cực tiểu.", isCorrect: false, feedback: "Lỗi phân tích: Hai loa độc lập không phải nguồn kết hợp nên không thể tạo ra các điểm triệt tiêu cố định." },
+                                { text: "Âm thanh sẽ nghe to nhỏ xen kẽ rất rõ rệt ở các vị trí cố định tạo thành hệ vân.", isCorrect: false, feedback: "Lỗi phân tích: Hệ vân chỉ có khi 2 nguồn kết hợp. Hai loa rời nhau phát âm không đồng bộ pha." },
+                                { text: "Người đó chỉ nghe thấy âm thanh lớn hơn, không có các điểm âm thanh bị triệt tiêu cố định.", isCorrect: true, feedback: "Đúng! Vì sóng từ 2 loa độc lập có độ lệch pha thay đổi vô trật tự từng phần nghìn giây. Chúng không kết hợp nên không có giao thoa ổn định, âm thanh tại mọi điểm chỉ đơn thuần cộng gộp cường độ ngẫu nhiên." },
+                                { text: "Không nghe thấy gì vì hai sóng âm có cùng tần số sẽ tự triệt tiêu lẫn nhau.", isCorrect: false, feedback: "Lỗi sai lệch bản chất vật lí." }
+                            ]
+                        }
+                    ]
+                };
+            },
+            computed: {
+                isCoherent() {
+                    return this.isSameDirection && this.isSameFreq && this.isConstantPhase;
+                }
+            },
+            methods: {
+                changeTab(id) {
+                    this.activeTab = id;
+                    this.triggerMathJax();
+                    
+                    if (id === 3) {
+                        this.startAnimation();
+                    } else {
+                        this.stopAnimation();
+                    }
+                },
+                triggerMathJax() {
+                    this.$nextTick(() => {
+                        if (typeof MathJax !== 'undefined' && MathJax.typesetPromise) {
+                            MathJax.typesetPromise().catch((err) => console.log('MathJax Error:', err));
+                        }
+                    });
+                },
+                checkDragDrop() {
+                    let z1Ok = this.zone1.length === 3 && this.zone1.every(i => i.correct === 'zone1');
+                    let poolEmpty = this.dragPool.length === 0;
+
+                    if (!poolEmpty) {
+                        this.dragFeedback = "Vui lòng phân loại hết các thẻ vào 2 ô trước khi kiểm tra nhé!";
+                        this.dragFeedbackClass = "text-orange-600 border-orange-300";
+                    } else if (z1Ok) {
+                        this.dragFeedback = "🎉 Xuất sắc! Bạn đã chọn chính xác 3 điều kiện khắt khe của Nguồn kết hợp.";
+                        this.dragFeedbackClass = "text-green-600 border-green-400 bg-green-50";
+                    } else {
+                        this.dragFeedback = "❌ Sai rồi. Hãy chú ý các thẻ bẫy như 'Cùng biên độ' hoặc 'Luôn cùng pha' (chỉ cần lệch pha không đổi là được).";
+                        this.dragFeedbackClass = "text-red-600 border-red-400 bg-red-50";
+                    }
+                },
+                submitAnswer(qIndex) {
+                    this.quiz[qIndex].isSubmitted = true;
+                    this.triggerMathJax();
+                },
+
+                // Canvas Animation Logic
+                startAnimation() {
+                    if(!this.animId) {
+                        this.renderCanvas();
+                    }
+                },
+                stopAnimation() {
+                    if(this.animId) {
+                        cancelAnimationFrame(this.animId);
+                        this.animId = null;
+                    }
+                },
+                renderCanvas() {
+                    const canvas = document.getElementById('waveCanvas');
+                    if (!canvas || this.activeTab !== 3) return;
+                    
+                    const ctx = canvas.getContext('2d');
+                    const w = canvas.width;
+                    const h = canvas.height;
+                    const time = Date.now() / 1000; // time in seconds
+
+                    ctx.clearRect(0, 0, w, h);
+                    
+                    // Nền đen của khay sóng
+                    ctx.fillStyle = '#020617'; 
+                    ctx.fillRect(0, 0, w, h);
+
+                    const cx = w / 2;
+                    const cy = h / 2;
+                    const c_px = 100; // Khoảng cách từ tâm đến nguồn (px)
+                    
+                    // Vẽ nguồn
+                    ctx.fillStyle = '#ef4444'; // Đỏ
+                    ctx.beginPath(); ctx.arc(cx - c_px, cy, 6, 0, 2*Math.PI); ctx.fill();
+                    ctx.beginPath(); ctx.arc(cx + c_px, cy, 6, 0, 2*Math.PI); ctx.fill();
+
+                    if (this.isCoherent) {
+                        // VẼ HỆ VÂN ỔN ĐỊNH (CỰC ĐẠI - CỰC TIỂU HYPEBOL)
+                        // Bổ sung hiệu ứng gợn sóng toả ra nhẹ nhàng từ 2 nguồn
+                        ctx.strokeStyle = 'rgba(56, 189, 248, 0.15)'; // Xanh nhạt
+                        ctx.lineWidth = 1.5;
+                        for(let i=0; i<15; i++) {
+                            let r = ((time * 40 + i * 20) % 300);
+                            ctx.beginPath(); ctx.arc(cx - c_px, cy, r, 0, 2*Math.PI); ctx.stroke();
+                            ctx.beginPath(); ctx.arc(cx + c_px, cy, r, 0, 2*Math.PI); ctx.stroke();
+                        }
+
+                        // Vẽ đường Hypebol đặc trưng (Giống bài 12 phần 1 nhưng glow neon)
+                        const a = 80; const lambda = 16; const scale = 2.5; const c = a/2;
+                        const k_max = Math.floor(a / lambda);
+
+                        const drawHyperbola = (delta_d, isSolid) => {
+                            if (delta_d === 0) {
+                                ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h);
+                                ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(56, 189, 248, 0.9)'; // Neon cyan
+                                ctx.shadowBlur = 10; ctx.shadowColor = '#38bdf8';
+                                ctx.setLineDash([]); ctx.stroke(); ctx.shadowBlur = 0;
+                                return;
+                            }
+                            const a_hyp = delta_d / 2;
+                            if (a_hyp >= c) return;
+                            const b_hyp = Math.sqrt(c*c - a_hyp*a_hyp);
+                            const t_max = 2.5;
+
+                            ctx.beginPath();
+                            if (isSolid) {
+                                ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(56, 189, 248, 0.8)';
+                                ctx.shadowBlur = 8; ctx.shadowColor = '#38bdf8'; ctx.setLineDash([]);
+                            } else {
+                                ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(100, 116, 139, 0.6)';
+                                ctx.shadowBlur = 0; ctx.setLineDash([8, 8]);
+                            }
+
+                            // Phải
+                            for (let t = -t_max; t <= t_max; t += 0.05) {
+                                let px = cx + (a_hyp * Math.cosh(t)) * scale;
+                                let py = cy + (b_hyp * Math.sinh(t)) * scale;
+                                if (t === -t_max) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                            }
+                            ctx.stroke();
+
+                            // Trái
+                            ctx.beginPath();
+                            for (let t = -t_max; t <= t_max; t += 0.05) {
+                                let px = cx - (a_hyp * Math.cosh(t)) * scale;
+                                let py = cy + (b_hyp * Math.sinh(t)) * scale;
+                                if (t === -t_max) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                            }
+                            ctx.stroke();
+                            ctx.shadowBlur = 0;
+                        };
+
+                        // Vẽ Cực đại
+                        for (let k = 0; k <= k_max; k++) drawHyperbola(k * lambda, true);
+                        // Vẽ Cực tiểu
+                        for (let k = 0; k <= k_max + 1; k++) {
+                            let delta_d = (k + 0.5) * lambda;
+                            if (delta_d < a) drawHyperbola(delta_d, false);
+                        }
+
+                    } else {
+                        // VẼ SÓNG NHIỄU LOẠN KHI PHÁ VỠ ĐIỀU KIỆN
+                        ctx.lineWidth = 2;
+                        
+                        // Nếu lệch pha thay đổi -> rung rinh liên tục
+                        let phaseShift = this.isConstantPhase ? 0 : Math.sin(time * 10) * 20;
+                        
+                        // Nếu sai tần số -> vòng sóng chạy lệch tốc độ
+                        let speed1 = 60; 
+                        let speed2 = this.isSameFreq ? 60 : 85; 
+
+                        // Nếu sai phương -> làm méo quỹ đạo (mô phỏng)
+                        let stretchY = this.isSameDirection ? 1 : 1.5;
+
+                        ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+                        
+                        for(let i=0; i<18; i++) {
+                            // Nguồn 1
+                            let r1 = ((time * speed1 + i * 20) % 350);
+                            ctx.beginPath(); 
+                            ctx.ellipse(cx - c_px, cy, r1, r1 * stretchY, 0, 0, 2*Math.PI); 
+                            ctx.stroke();
+
+                            // Nguồn 2
+                            let r2 = ((time * speed2 + phaseShift + i * 20) % 350);
+                            // Cắt vòng (simulate chaos)
+                            ctx.beginPath(); 
+                            ctx.ellipse(cx + c_px, cy, r2, r2, 0, 0, 2*Math.PI); 
+                            ctx.stroke();
+                        }
+                    }
+
+                    this.animId = requestAnimationFrame(() => this.renderCanvas());
+                }
+            },
+            mounted() {
+                this.triggerMathJax();
+                if(this.activeTab === 3) {
+                    this.startAnimation();
+                }
+            },
+            beforeUnmount() {
+                this.stopAnimation();
+            }
+        });
+
+        app.component('draggable', window.vuedraggable);
+        app.mount('#app');
+    </script>
+</body>
+</html>
